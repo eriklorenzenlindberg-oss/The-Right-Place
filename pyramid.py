@@ -34,15 +34,12 @@ def section_shift(k, x):
     return partial(k)
 
 
-def height_shifts(n, x, rearranged):
+def height_shifts(n, x):
     """
-    Förflyttning nedåt för varje lager (nyckel = z_power). Lagret flyttas efter höjden på
-    sina block, så att block som är oförändrade mellan figur 1 och figur 2 förflyttas lika
-    mycket oavsett om Rearrange är ibockad. Utan Rearrange har lager z höjden x^z (nummer
-    z - 2 uppifrån). Med Rearrange har lager z höjden x^(z+1), så det räknas som nummer z - 1.
+    Förflyttning nedåt för varje lager (nyckel = z_power), räknat uppifrån: översta lagret
+    står still. Samma mellanrum gäller för båda pyramiderna, med och utan Rearrange.
     """
-    offset = 1 if rearranged else 0
-    return {z: section_shift(z - 2 + offset, x) for z in range(2, n)}
+    return {z: section_shift(z - 2, x) for z in range(2, n)}
 
 
 def iso_point(px, py, pz):
@@ -156,45 +153,51 @@ def render(math_data, z_gap=0.0, x_gap=0.0):
         return chosen
 
     # 3. FIGUR 1 OCH FIGUR 2. Figur 2 flyttas så att ett hörn (som tillhör ett block utan
-    #    bredden 1 + v) hamnar på samma ställe i förhållande till figur 1 oavsett om
-    #    Rearrange är ibockad. Då ligger alla block utan 1 + v exakt still när man växlar.
-    #    Mellanrummet mellan pyramiderna är ett enda gemensamt värde för båda lägena,
-    #    så att det inte ändrar något i sidled.
-    shifts1 = height_shifts(n, x_numeric, False) if separate_height else None
-    faces1 = pyramid_faces(n, lengths1, z_gap, x_gap, z_shifts=shifts1)
-    box1 = bounding_box(faces1)
-    f1_fix = fix_point(lengths1, n - 1, n - 2, n - 3, z_gap, x_gap, shifts1)
+    #    bredden 1 + v) hamnar på samma ställe i förhållande till figur 1. Mellanrummet
+    #    mellan pyramiderna är ett enda gemensamt värde för båda lägena.
+    def build_layout(separated):
+        shifts = height_shifts(n, x_numeric) if separated else None
+        faces1 = pyramid_faces(n, lengths1, z_gap, x_gap, z_shifts=shifts)
+        box1 = bounding_box(faces1)
+        f1_fix = fix_point(lengths1, n - 1, n - 2, n - 3, z_gap, x_gap, shifts)
 
-    variants = {}
-    for rearranged in (False, True):
-        chosen = lengths_for_fig2(rearranged)
-        if not rearranged:
-            z, b, a = n - 1, n - 2, n - 3
-        else:
-            z, b, a = n - 2, n - 3, n - 4
-        z, b, a = max(2, z), max(1, b), max(0, a)
-        shifts2 = height_shifts(n, x_numeric, rearranged) if separate_height else None
-        f2_fix = fix_point(chosen, z, b, a, z_gap, x_gap, shifts2)
-        dx_align = f1_fix[0] - f2_fix[0]
-        dy = f1_fix[1] - f2_fix[1]
-        box0 = bounding_box(pyramid_faces(n, chosen, z_gap, x_gap, dx_align, dy, shifts2))
-        variants[rearranged] = (chosen, dx_align, dy, box0, shifts2)
+        variants = {}
+        for rearranged in (False, True):
+            chosen = lengths_for_fig2(rearranged)
+            if not rearranged:
+                z, b, a = n - 1, n - 2, n - 3
+            else:
+                z, b, a = n - 2, n - 3, n - 4
+            z, b, a = max(2, z), max(1, b), max(0, a)
+            f2_fix = fix_point(chosen, z, b, a, z_gap, x_gap, shifts)
+            dx_align = f1_fix[0] - f2_fix[0]
+            dy = f1_fix[1] - f2_fix[1]
+            box0 = bounding_box(pyramid_faces(n, chosen, z_gap, x_gap, dx_align, dy, shifts))
+            variants[rearranged] = (chosen, dx_align, dy, box0)
 
-    widest = max(
-        [box1[1] - box1[0]] + [v[3][1] - v[3][0] for v in variants.values()]
-    )
-    spacing = 0.1 * widest
-    # Gemensamt mellanrum: tillräckligt stort för att ingen av varianterna ska nå figur 1
-    gap = max(box1[1] + spacing - v[3][0] for v in variants.values())
+        widest = max(
+            [box1[1] - box1[0]] + [v[3][1] - v[3][0] for v in variants.values()]
+        )
+        spacing = 0.1 * widest
+        # Gemensamt mellanrum: tillräckligt stort för att ingen av varianterna ska nå figur 1
+        gap = max(box1[1] + spacing - v[3][0] for v in variants.values())
 
-    placed = {}
-    for rearranged, (chosen, dx_align, dy, _, shifts2) in variants.items():
-        faces = pyramid_faces(n, chosen, z_gap, x_gap, dx_align + gap, dy, shifts2)
-        placed[rearranged] = (faces, bounding_box(faces))
+        placed = {}
+        for rearranged, (chosen, dx_align, dy, _) in variants.items():
+            faces = pyramid_faces(n, chosen, z_gap, x_gap, dx_align + gap, dy, shifts)
+            placed[rearranged] = (faces, bounding_box(faces))
+        return faces1, box1, placed
 
-    # 4. AXELGRÄNSER: räknas ut från alla hörn i figur 1 och figur 2 i BÅDA lägena, så att
-    #    inget hamnar utanför, och så att figur 1 ligger still när man växlar Rearrange.
-    boxes = [box1] + [box for _, box in placed.values()]
+    layouts = {sep: build_layout(sep) for sep in (False, True)}
+    faces1, box1, placed = layouts[separate_height]
+
+    # 4. AXELGRÄNSER: räknas ut från alla hörn i BÅDA lägena av Rearrange och av "Separate height",
+    #    så att inget hamnar utanför och så att blocken har samma storlek och figur 1 ligger
+    #    still när man slår av eller på någon av kryssrutorna.
+    boxes = []
+    for _, layout_box1, layout_placed in layouts.values():
+        boxes.append(layout_box1)
+        boxes.extend(box for _, box in layout_placed.values())
     x_min = min(b[0] for b in boxes)
     x_max = max(b[1] for b in boxes)
     y_min = min(b[2] for b in boxes)
