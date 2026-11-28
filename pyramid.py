@@ -15,6 +15,11 @@ VZ = (0.0, -1.0)                                                # Rakt ner
 # flyttats (True), eller flyttas totalt x + x^2 + ... + x^k (False).
 CUMULATIVE_SHIFTS = True
 
+# Med Rearrange är figur 2 figur 1 förstorad med x (när v = x^n - 1). Med True förstoras även
+# mellanrummen mellan lagren med x, så att figuren förblir identisk med figur 1 upp till
+# skalning. Med False är mellanrummen lika stora som i figur 1.
+SCALE_REARRANGED_GAPS = True
+
 LINE_COLOR = "#FFFFFF"
 FILL_COLOR = "#0041BA"
 SHADE_COLOR = "#003699"
@@ -34,12 +39,12 @@ def section_shift(k, x):
     return partial(k)
 
 
-def height_shifts(n, x):
+def height_shifts(n, x, scale=1.0):
     """
     Förflyttning nedåt för varje lager (nyckel = z_power), räknat uppifrån: översta lagret
-    står still. Samma mellanrum gäller för båda pyramiderna, med och utan Rearrange.
+    står still. scale förstorar alla förflyttningar (1.0 = oförändrat).
     """
-    return {z: section_shift(z - 2, x) for z in range(2, n)}
+    return {z: scale * section_shift(z - 2, x) for z in range(2, n)}
 
 
 def iso_point(px, py, pz):
@@ -169,11 +174,16 @@ def render(math_data, z_gap=0.0, x_gap=0.0):
             else:
                 z, b, a = n - 2, n - 3, n - 4
             z, b, a = max(2, z), max(1, b), max(0, a)
-            f2_fix = fix_point(chosen, z, b, a, z_gap, x_gap, shifts)
+            if separated:
+                scale = x_numeric if (rearranged and SCALE_REARRANGED_GAPS) else 1.0
+                shifts2 = height_shifts(n, x_numeric, scale)
+            else:
+                shifts2 = None
+            f2_fix = fix_point(chosen, z, b, a, z_gap, x_gap, shifts2)
             dx_align = f1_fix[0] - f2_fix[0]
             dy = f1_fix[1] - f2_fix[1]
-            box0 = bounding_box(pyramid_faces(n, chosen, z_gap, x_gap, dx_align, dy, shifts))
-            variants[rearranged] = (chosen, dx_align, dy, box0)
+            box0 = bounding_box(pyramid_faces(n, chosen, z_gap, x_gap, dx_align, dy, shifts2))
+            variants[rearranged] = (chosen, dx_align, dy, box0, shifts2)
 
         widest = max(
             [box1[1] - box1[0]] + [v[3][1] - v[3][0] for v in variants.values()]
@@ -183,8 +193,8 @@ def render(math_data, z_gap=0.0, x_gap=0.0):
         gap = max(box1[1] + spacing - v[3][0] for v in variants.values())
 
         placed = {}
-        for rearranged, (chosen, dx_align, dy, _) in variants.items():
-            faces = pyramid_faces(n, chosen, z_gap, x_gap, dx_align + gap, dy, shifts)
+        for rearranged, (chosen, dx_align, dy, _, shifts2) in variants.items():
+            faces = pyramid_faces(n, chosen, z_gap, x_gap, dx_align + gap, dy, shifts2)
             placed[rearranged] = (faces, bounding_box(faces))
         return faces1, box1, placed
 
