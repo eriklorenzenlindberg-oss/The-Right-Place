@@ -15,14 +15,12 @@ VZ = (0.0, -1.0)                                                # Rakt ner
 # flyttats (True), eller flyttas totalt x + x^2 + ... + x^k (False).
 CUMULATIVE_SHIFTS = True
 
-# Mellanrummen mellan lagren i figur 2 när Rearrange är ibockad. Med Rearrange har lagren höjderna
-# x^3, x^4, ..., 1+v (inte x^2, x^3, ...). Tre regler:
-#   "by_height": mellanrummet under ett lager bestäms av lagrets egen höjd, precis som i figur 1.
-#                Lagret med höjd x^3 får alltså samma mellanrum under sig som lagret med höjd x^3
-#                har i figur 1, och oförändrade lager ligger kvar på samma avstånd från varandra.
-#   "scaled":    figur 1:s mellanrum förstorade med x (figuren blir figur 1 förstorad med x).
-#   "same":      exakt samma mellanrum uppifrån och ner som i figur 1.
-REARRANGED_GAP_RULE = "by_height"
+# Mellanrummen mellan lagren i figur 2 när Rearrange är ibockad (uppifrån och ner):
+#   "scaled":    x^2, x^2+x^3, x^2+x^3+x^4, ... (figur 1:s mellanrum x, x+x^2, ... förstorade med x,
+#                så att figur 2 blir figur 1 förstorad med x, även när lagren dras isär)
+#   "by_height": x+x^2, x+x^2+x^3, ... (mellanrummet följer lagrets egen höjd, som i figur 1)
+#   "same":      x, x+x^2, ... (exakt som i figur 1)
+REARRANGED_GAP_RULE = "scaled"
 
 LINE_COLOR = "#FFFFFF"
 FILL_COLOR = "#0041BA"
