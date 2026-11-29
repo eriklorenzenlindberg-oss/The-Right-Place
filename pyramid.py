@@ -15,10 +15,14 @@ VZ = (0.0, -1.0)                                                # Rakt ner
 # flyttats (True), eller flyttas totalt x + x^2 + ... + x^k (False).
 CUMULATIVE_SHIFTS = True
 
-# Med Rearrange är figur 2 figur 1 förstorad med x (när v = x^n - 1). Med True förstoras även
-# mellanrummen mellan lagren med x, så att figuren förblir identisk med figur 1 upp till
-# skalning. Med False är mellanrummen lika stora som i figur 1.
-SCALE_REARRANGED_GAPS = True
+# Mellanrummen mellan lagren i figur 2 när Rearrange är ibockad. Med Rearrange har lagren höjderna
+# x^3, x^4, ..., 1+v (inte x^2, x^3, ...). Tre regler:
+#   "by_height": mellanrummet under ett lager bestäms av lagrets egen höjd, precis som i figur 1.
+#                Lagret med höjd x^3 får alltså samma mellanrum under sig som lagret med höjd x^3
+#                har i figur 1, och oförändrade lager ligger kvar på samma avstånd från varandra.
+#   "scaled":    figur 1:s mellanrum förstorade med x (figuren blir figur 1 förstorad med x).
+#   "same":      exakt samma mellanrum uppifrån och ner som i figur 1.
+REARRANGED_GAP_RULE = "by_height"
 
 LINE_COLOR = "#FFFFFF"
 FILL_COLOR = "#0041BA"
@@ -26,25 +30,35 @@ SHADE_COLOR = "#003699"
 BG_COLOR = "#0041BA"
 
 
-def section_shift(k, x):
-    """Hur långt lager nummer k (0 = översta) flyttas nedåt när pyramiden delas i höjdled."""
-    if k <= 0:
-        return 0.0
-
-    def partial(j):
-        return sum(x ** i for i in range(1, j + 1))
-
+def gap_size(m, x):
+    """
+    Mellanrummet under ett lager med höjden x^(m+1) i figur 1 (m = 1 för det översta lagret).
+    CUMULATIVE_SHIFTS: x + x^2 + ... + x^m, annars x^m.
+    """
     if CUMULATIVE_SHIFTS:
-        return sum(partial(j) for j in range(1, k + 1))
-    return partial(k)
+        return sum(x ** i for i in range(1, m + 1))
+    return x ** m
 
 
-def height_shifts(n, x, scale=1.0):
+def section_shift(k, x, first_gap=1, scale=1.0):
+    """
+    Hur långt lager nummer k (0 = översta) flyttas nedåt: summan av de k första mellanrummen.
+    first_gap = vilket mellanrum (1, 2, ...) som hör till lagret ovanför det första gapet.
+    """
+    return scale * sum(gap_size(j + first_gap - 1, x) for j in range(1, k + 1))
+
+
+def height_shifts(n, x, rearranged=False):
     """
     Förflyttning nedåt för varje lager (nyckel = z_power), räknat uppifrån: översta lagret
-    står still. scale förstorar alla förflyttningar (1.0 = oförändrat).
+    står still. Med Rearrange styr REARRANGED_GAP_RULE.
     """
-    return {z: scale * section_shift(z - 2, x) for z in range(2, n)}
+    first_gap, scale = 1, 1.0
+    if rearranged and REARRANGED_GAP_RULE == "by_height":
+        first_gap = 2      # översta lagret har höjd x^3, så det får mellanrummet som hör till x^3
+    elif rearranged and REARRANGED_GAP_RULE == "scaled":
+        scale = x
+    return {z: section_shift(z - 2, x, first_gap, scale) for z in range(2, n)}
 
 
 def iso_point(px, py, pz):
@@ -174,11 +188,7 @@ def render(math_data, z_gap=0.0, x_gap=0.0):
             else:
                 z, b, a = n - 2, n - 3, n - 4
             z, b, a = max(2, z), max(1, b), max(0, a)
-            if separated:
-                scale = x_numeric if (rearranged and SCALE_REARRANGED_GAPS) else 1.0
-                shifts2 = height_shifts(n, x_numeric, scale)
-            else:
-                shifts2 = None
+            shifts2 = height_shifts(n, x_numeric, rearranged) if separated else None
             f2_fix = fix_point(chosen, z, b, a, z_gap, x_gap, shifts2)
             dx_align = f1_fix[0] - f2_fix[0]
             dy = f1_fix[1] - f2_fix[1]
