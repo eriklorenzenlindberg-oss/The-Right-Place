@@ -25,7 +25,7 @@ SIGNS = (-1, -1, 1, 1)  # axel 1 och 2 åt det negativa hållet, axel 3 och 4 å
 LINE_COLOR = "#FFFFFF"
 BG_COLOR = "rgba(0,0,0,0)"
 LINE_WIDTH = 0.5
-ROTATION_DEG = -45.0  # vrider hela figuren; -45 gör axel 4 (x^(n-1)) lodrät
+ROTATION_DEG = 0  # vrider hela figuren; -45 gör axel 4 (x^(n-1)) lodrät
 MAX_N = 15  # n = 15 ger 1 365 block
 
 
