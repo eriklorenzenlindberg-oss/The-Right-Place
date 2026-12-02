@@ -12,8 +12,12 @@ import streamlit as st
 # Med C_i[m] = x^i + x^(i+1) + ... + x^(m-1) upptar block j intervallet
 #   [ C_i[j], C_i[j+1] ]        på axlarna 3 och 4 (positivt håll)
 #   [-C_i[j+1], -C_i[j] ]       på axlarna 1 och 2 (negativt håll)
-# precis som i pyramid.py. Projektionen använder samma fyra riktningar som iso.py för n = 4,
-# alltså vinklarna 0, 45, 90 och 135 grader.
+# precis som i pyramid.py. Projektionen använder samma fyra riktningar som iso.py för n = 4
+# (vinklarna 0, 45, 90 och 135 grader), vridna ROTATION_DEG grader. Med -45 blir axel 4
+# (sidan x^(n-1)) lodrät.
+# Figur 2 är samma stapling med sidan 1 utbytt mot 1 + v. Blocken som inte innehåller sidan 1
+# (a >= 1) flyttas då bara som en helhet, så figur 2 förskjuts tillbaka så att de hamnar på samma
+# ställe som i figur 1.
 # --------------------------------------------------
 
 DIM = 4
@@ -21,13 +25,15 @@ SIGNS = (-1, -1, 1, 1)  # axel 1 och 2 åt det negativa hållet, axel 3 och 4 å
 LINE_COLOR = "#FFFFFF"
 BG_COLOR = "rgba(0,0,0,0)"
 LINE_WIDTH = 0.5
+ROTATION_DEG = -45.0  # vrider hela figuren; -45 gör axel 4 (x^(n-1)) lodrät
 MAX_N = 15  # n = 15 ger 1 365 block
 
 
 def axis_directions():
-    """Samma riktningar som iso.py för n = 4: vinklarna k * 180/4 grader."""
+    """Riktningarna från iso.py för n = 4 (k * 180/4 grader), vridna ROTATION_DEG grader."""
     return np.array([
-        [math.cos(math.radians(k * 180.0 / DIM)), math.sin(math.radians(k * 180.0 / DIM))]
+        [math.cos(math.radians(k * 180.0 / DIM + ROTATION_DEG)),
+         math.sin(math.radians(k * 180.0 / DIM + ROTATION_DEG))]
         for k in range(DIM)
     ])
 
@@ -52,10 +58,10 @@ def block_list(n):
     return [t for t in itertools.combinations(range(n), DIM)]
 
 
-def build_edges(n, lengths):
+def build_edges(n, lengths, shift=(0.0, 0.0)):
     """
     Returnerar (kantsegment som x- och y-listor med None som avskiljare, antal block, antal kanter).
-    Kanter som delas av grannblock ritas bara en gång.
+    Kanter som delas av grannblock ritas bara en gång. shift flyttar hela figuren i planet.
     """
     vals = boundary_values(lengths, n)
     dirs = axis_directions()
@@ -79,8 +85,8 @@ def build_edges(n, lengths):
         hi[axis] = m[axis] + 1
         p_lo = sum(vals[i][lo[i]] * dirs[i] for i in range(DIM))
         p_hi = sum(vals[i][hi[i]] * dirs[i] for i in range(DIM))
-        xs.extend([p_lo[0], p_hi[0], None])
-        ys.extend([p_lo[1], p_hi[1], None])
+        xs.extend([p_lo[0] + shift[0], p_hi[0] + shift[0], None])
+        ys.extend([p_lo[1] + shift[1], p_hi[1] + shift[1], None])
     return xs, ys, len(blocks), len(edges)
 
 
@@ -99,27 +105,48 @@ def render(math_data):
             st.info(f"4-faces are only drawn up to n = {MAX_N}.")
         return
 
-    xs, ys, n_blocks, n_edges = build_edges(n, lengths)
+    lengths2 = math_data["lengths2_numeric"]
+    v_num = lengths2[0] - lengths[0]
+    d0 = axis_directions()[0]
 
-    # Kvadratisk vy med lite marginal
-    px = [v for v in xs if v is not None]
-    py = [v for v in ys if v is not None]
-    cx, cy = (min(px) + max(px)) / 2, (min(py) + max(py)) / 2
-    half = max(max(px) - min(px), max(py) - min(py)) / 2 * 1.05
+    xs1, ys1, n_blocks, n_edges = build_edges(n, lengths)
+
+    # Figur 2: sidan 1 utbytt mot 1 + v. Axel 1 är den enda som påverkas, och blocken med a >= 1
+    # förskjuts då exakt -v längs axel 1. Vi flyttar tillbaka dem så att de ligger på samma ställe
+    # som i figur 1, och lägger sedan figur 2 till höger om figur 1.
+    xs2, ys2, _, _ = build_edges(n, lengths2, shift=(v_num * d0[0], v_num * d0[1]))
+
+    def extent(xs, ys):
+        px = [v for v in xs if v is not None]
+        py = [v for v in ys if v is not None]
+        return min(px), max(px), min(py), max(py)
+
+    b1, b2 = extent(xs1, ys1), extent(xs2, ys2)
+    spacing = 0.1 * max(b1[1] - b1[0], b2[1] - b2[0])
+    dx = b1[1] + spacing - b2[0]
+    xs2 = [None if v is None else v + dx for v in xs2]
+    b2 = (b2[0] + dx, b2[1] + dx, b2[2], b2[3])
+
+    x_min, x_max = min(b1[0], b2[0]), max(b1[1], b2[1])
+    y_min, y_max = min(b1[2], b2[2]), max(b1[3], b2[3])
+    cx, cy = (x_min + x_max) / 2, (y_min + y_max) / 2
+    half_x = (x_max - x_min) / 2 * 1.05
+    half_y = (y_max - y_min) / 2 * 1.05
 
     fig = go.Figure()
-    fig.add_trace(go.Scatter(
-        x=xs, y=ys, mode="lines",
-        line=dict(color=LINE_COLOR, width=LINE_WIDTH),
-        hoverinfo="skip", showlegend=False
-    ))
+    for xs, ys in ((xs1, ys1), (xs2, ys2)):
+        fig.add_trace(go.Scatter(
+            x=xs, y=ys, mode="lines",
+            line=dict(color=LINE_COLOR, width=LINE_WIDTH),
+            hoverinfo="skip", showlegend=False
+        ))
     fig.update_layout(
         height=290,
         plot_bgcolor=BG_COLOR, paper_bgcolor=BG_COLOR,
         showlegend=False, dragmode=False,
         margin=dict(l=5, r=5, t=5, b=5),
-        xaxis=dict(visible=False, range=[cx - half, cx + half], fixedrange=True),
-        yaxis=dict(visible=False, range=[cy - half, cy + half], fixedrange=True,
+        xaxis=dict(visible=False, range=[cx - half_x, cx + half_x], fixedrange=True),
+        yaxis=dict(visible=False, range=[cy - half_y, cy + half_y], fixedrange=True,
                    scaleanchor="x", scaleratio=1),
     )
 
