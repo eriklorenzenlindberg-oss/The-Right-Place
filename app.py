@@ -4,6 +4,7 @@ import iso
 import semicircles 
 import rectangles
 import pyramid
+import faces4
 import sympy as sp
 
 # 1. SÄTT SIDAN TILL BREDBILD
@@ -178,10 +179,10 @@ with b_kol:
         r"$v \text{ (adds to side 1)=}$", 
         value="x^n-1"
     )
-    
+
     valt_diagram = st.selectbox(
         "k-face:",
-        options=["n-face", "1-faces", "2-faces", "3-faces"],
+        options=["n-face", "1-faces", "2-faces", "3-faces", "4-faces"],
         key="main_navigation_select"
     )
 
@@ -222,3 +223,6 @@ with a_kol:
 
     elif valt_diagram == "3-faces":
         pyramid.render(math_data)
+
+    elif valt_diagram == "4-faces":
+        faces4.render(math_data)
