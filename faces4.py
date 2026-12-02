@@ -13,7 +13,7 @@ import streamlit as st
 #   [ C_i[j], C_i[j+1] ]        på axlarna 3 och 4 (positivt håll)
 #   [-C_i[j+1], -C_i[j] ]       på axlarna 1 och 2 (negativt håll)
 # precis som i pyramid.py. Projektionen använder samma fyra riktningar som iso.py för n = 4
-# (vinklarna 0, 45, 90 och 135 grader), vridna ROTATION_DEG grader. Med -45 blir axel 4
+# (vinklarna 0, 45, 90 och 135 grader), vridna ROTATION_DEG grader. Med 135 blir axel 4
 # (sidan x^(n-1)) lodrät.
 # Figur 2 är samma stapling med sidan 1 utbytt mot 1 + v. Blocken som inte innehåller sidan 1
 # (a >= 1) flyttas då bara som en helhet, så figur 2 förskjuts tillbaka så att de hamnar på samma
@@ -25,7 +25,7 @@ SIGNS = (-1, -1, 1, 1)  # axel 1 och 2 åt det negativa hållet, axel 3 och 4 å
 LINE_COLOR = "#FFFFFF"
 BG_COLOR = "rgba(0,0,0,0)"
 LINE_WIDTH = 0.5
-ROTATION_DEG = 135  # vrider hela figuren; -45 gör axel 4 (x^(n-1)) lodrät
+ROTATION_DEG = 135.0  # vrider hela figuren; 135 gör axel 4 (x^(n-1)) lodrät, positivt håll nedåt
 MAX_N = 15  # n = 15 ger 1 365 block
 
 
@@ -107,28 +107,45 @@ def render(math_data):
 
     lengths2 = math_data["lengths2_numeric"]
     v_num = lengths2[0] - lengths[0]
-    d0 = axis_directions()[0]
+    dirs = axis_directions()
+    d0 = dirs[0]
+
+    with col_controls:
+        rearrange = st.checkbox("Rearrange fig. 2", value=False, key="faces4_rearrange")
 
     xs1, ys1, n_blocks, n_edges = build_edges(n, lengths)
 
-    # Figur 2: sidan 1 utbytt mot 1 + v. Axel 1 är den enda som påverkas, och blocken med a >= 1
-    # förskjuts då exakt -v längs axel 1. Vi flyttar tillbaka dem så att de ligger på samma ställe
-    # som i figur 1, och lägger sedan figur 2 till höger om figur 1.
-    xs2, ys2, _, _ = build_edges(n, lengths2, shift=(v_num * d0[0], v_num * d0[1]))
+    # Figur 2 utan omordning: sidan 1 utbytt mot 1 + v. Blocken med a >= 1 förskjuts då exakt -v
+    # längs axel 1. Vi flyttar tillbaka dem så att de ligger på samma ställe som i figur 1.
+    xs2p, ys2p, _, _ = build_edges(n, lengths2, shift=(v_num * d0[0], v_num * d0[1]))
+
+    # Rearrange: sidorna blir x, x^2, ..., x^(n-1), 1 + v (1 + v sist, på axlarnas längsta plats).
+    # Blocken utan 1 + v har samma form som de oförändrade blocken i figur 1 men index minskat med 1
+    # på varje axel, vilket ger en och samma förskjutning för alla: summan av SIGNS[i]*lengths[i]*riktning i.
+    lengths2r = list(lengths[1:]) + [lengths2[0]]
+    lock = sum(SIGNS[i] * lengths[i] * dirs[i] for i in range(DIM))
+    xs2r, ys2r, _, _ = build_edges(n, lengths2r, shift=(lock[0], lock[1]))
 
     def extent(xs, ys):
         px = [v for v in xs if v is not None]
         py = [v for v in ys if v is not None]
         return min(px), max(px), min(py), max(py)
 
-    b1, b2 = extent(xs1, ys1), extent(xs2, ys2)
-    spacing = 0.1 * max(b1[1] - b1[0], b2[1] - b2[0])
-    dx = b1[1] + spacing - b2[0]
-    xs2 = [None if v is None else v + dx for v in xs2]
-    b2 = (b2[0] + dx, b2[1] + dx, b2[2], b2[3])
+    b1, b2p, b2r = extent(xs1, ys1), extent(xs2p, ys2p), extent(xs2r, ys2r)
+    # Samma sidoförflyttning i båda lägena, så att figur 1 och de låsta blocken står still.
+    spacing = 0.1 * max(b1[1] - b1[0], b2p[1] - b2p[0], b2r[1] - b2r[0])
+    dx = b1[1] + spacing - min(b2p[0], b2r[0])
 
-    x_min, x_max = min(b1[0], b2[0]), max(b1[1], b2[1])
-    y_min, y_max = min(b1[2], b2[2]), max(b1[3], b2[3])
+    if rearrange:
+        xs2, ys2, b2 = xs2r, ys2r, b2r
+    else:
+        xs2, ys2, b2 = xs2p, ys2p, b2p
+    xs2 = [None if v is None else v + dx for v in xs2]
+
+    x_min = min(b1[0], b2p[0] + dx, b2r[0] + dx)
+    x_max = max(b1[1], b2p[1] + dx, b2r[1] + dx)
+    y_min = min(b1[2], b2p[2], b2r[2])
+    y_max = max(b1[3], b2p[3], b2r[3])
     cx, cy = (x_min + x_max) / 2, (y_min + y_max) / 2
     half_x = (x_max - x_min) / 2 * 1.05
     half_y = (y_max - y_min) / 2 * 1.05
