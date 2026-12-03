@@ -297,7 +297,7 @@ def render(math_data, z_gap=0.0, x_gap=0.0):
                     mode="lines",
                     fill="toself",
                     fillcolor=fill,
-                    line=dict(color=LINE_COLOR, width=0.8),
+                    line=dict(color=LINE_COLOR, width=0.4),
                     hoverinfo="skip", showlegend=False
                 )
             )
