@@ -553,11 +553,11 @@ def render(math_data):
         ):
             xs, ys, dxs, dys = trace_coords(layouts, x_shift, y_shift, total, dashed_codes, with_baseline)
             fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines",
-                                     line=dict(color=line_color, width=0.5),
+                                     line=dict(color=line_color, width=0.4),
                                      hoverinfo="skip", showlegend=False))
             if dxs:
                 fig.add_trace(go.Scatter(x=dxs, y=dys, mode="lines",
-                                         line=dict(color=line_color, width=0.5, dash=dashed_pattern),
+                                         line=dict(color=line_color, width=0.4, dash=dashed_pattern),
                                          hoverinfo="skip", showlegend=False))
 
         # Tjocka linjer: bara i de figurer som är ibockade under "Highlight in"
@@ -573,7 +573,7 @@ def render(math_data):
                 is_dashed = key[0] in dashed_codes
                 fig.add_trace(go.Scatter(
                     x=cx, y=cy, mode="lines",
-                    line=dict(color=line_color, width=1.5,
+                    line=dict(color=line_color, width=1.2,
                               **({"dash": dashed_pattern_thick} if is_dashed else {})),
                     hoverinfo="skip", showlegend=False))
 
