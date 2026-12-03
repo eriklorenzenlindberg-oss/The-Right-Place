@@ -104,7 +104,7 @@ def render(math_data):
     hatch = dict(shape="/", size=6, solidity=0.35, fgcolor="#FFFFFF")  # 45 graders linjer
     
     # --- DIAGONALER FÖR PROPORTIONER ---
-    diagonal_line_width = 0.5      # Tunn linje (konturerna är 1.0)
+    diagonal_line_width = 0.1      # Tunn linje (konturerna är 1.0)
     
     # --- PANEL-LAYOUT (Exakt som i iso.py) ---
     col_plot, col_controls = st.columns([8, 2])
@@ -334,7 +334,7 @@ def render(math_data):
             ))
 
         # Huvudlinjer (Solida)
-        fig.add_trace(go.Scatter(x=x_lines, y=y_lines, mode="lines", line=dict(color=line_color, width=1.0), hoverinfo="skip", showlegend=False))
+        fig.add_trace(go.Scatter(x=x_lines, y=y_lines, mode="lines", line=dict(color=line_color, width=0.4), hoverinfo="skip", showlegend=False))
         
         # Proportion: en diagonal i varje rektangel med den valda proportionen 1 : x^d.
         # Stående rektanglar: från övre vänstra hörnet. Liggande: från nedre vänstra hörnet.
