@@ -123,7 +123,7 @@ def render(math_data):
 
     # --- AUTOMATISKA DESIGNVAL ---
     # Linjetjockleken blir 0.4 upp till n=7, därefter 0.2
-    linewidth = 0.4 if n <= 7 else 0.2
+    linewidth = 0.5 if n <= 7 else 0.2
     node_size = linewidth * 7
 
     # --- PANEL-LAYOUT FÖR DIAGRAM OCH REGLAGE ---
