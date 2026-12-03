@@ -97,14 +97,15 @@ def render(math_data):
     
     # --- INSTÄLLNINGAR FÖR DEN STRECKADE KOLUMNEN ---
     dashed_line_color = "#FFFFFF"  
-    dashed_line_width = 0.5        # Tunn linje
+    dashed_line_width = 0.2        # Tunn linje
     dashed_pattern = "3px,3px"     # Streck och mellanrum, kommaseparerat (t.ex. "5px,3px")
     
     # --- SKRAFFERING FÖR GNOMON (samma för rektanglar och kvadrat) ---
     hatch = dict(shape="/", size=6, solidity=0.35, fgcolor="#FFFFFF")  # 45 graders linjer
     
     # --- DIAGONALER FÖR PROPORTIONER ---
-    diagonal_line_width = 0.1      # Tunn linje (konturerna är 1.0)
+    diagonal_line_width = 0.2
+    # Tunn linje (konturerna är 1.0)
     
     # --- PANEL-LAYOUT (Exakt som i iso.py) ---
     col_plot, col_controls = st.columns([8, 2])
