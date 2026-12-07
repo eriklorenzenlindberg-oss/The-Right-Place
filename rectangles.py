@@ -2,6 +2,7 @@ import math
 
 import plotly.graph_objects as go
 import streamlit as st
+import styles
 import sympy as sp
 
 X = sp.Symbol("x")
@@ -97,15 +98,15 @@ def render(math_data):
     
     # --- INSTÄLLNINGAR FÖR DEN STRECKADE KOLUMNEN ---
     dashed_line_color = "#FFFFFF"  
-    dashed_line_width = 0.2        # Tunn linje
+    main_line_width = styles.line_width(n, "rectangles")
+    dashed_line_width = styles.line_width(n, "rectangles", styles.SECONDARY_SCALE)  # Tunn linje
     dashed_pattern = "3px,3px"     # Streck och mellanrum, kommaseparerat (t.ex. "5px,3px")
     
     # --- SKRAFFERING FÖR GNOMON (samma för rektanglar och kvadrat) ---
     hatch = dict(shape="/", size=6, solidity=0.35, fgcolor="#FFFFFF")  # 45 graders linjer
     
     # --- DIAGONALER FÖR PROPORTIONER ---
-    diagonal_line_width = 0.4
-    # Tunn linje (konturerna är 1.0)
+    diagonal_line_width = styles.line_width(n, "rectangles", styles.SECONDARY_SCALE)  # Tunn linje
     
     # --- PANEL-LAYOUT (Exakt som i iso.py) ---
     col_plot, col_controls = st.columns([8, 2])
@@ -335,7 +336,7 @@ def render(math_data):
             ))
 
         # Huvudlinjer (Solida)
-        fig.add_trace(go.Scatter(x=x_lines, y=y_lines, mode="lines", line=dict(color=line_color, width=0.5), hoverinfo="skip", showlegend=False))
+        fig.add_trace(go.Scatter(x=x_lines, y=y_lines, mode="lines", line=dict(color=line_color, width=main_line_width), hoverinfo="skip", showlegend=False))
         
         # Proportion: en diagonal i varje rektangel med den valda proportionen 1 : x^d.
         # Stående rektanglar: från övre vänstra hörnet. Liggande: från nedre vänstra hörnet.
