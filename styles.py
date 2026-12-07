@@ -14,7 +14,7 @@ N_THIN = 10         # från och med detta n används WIDTH_THIN
 # Finjustering per diagram: 1.0 = samma linjetjocklek som kurvan ovan, 0.8 = 20 % tunnare osv.
 DIAGRAM_SCALE = {
     "iso": 1.0,
-    "semicircles": 1.0,
+    "semicircles": 1.5,
     "rectangles": 1.0,
     "pyramid": 1.0,
     "faces4": 1.0,
