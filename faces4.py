@@ -4,6 +4,7 @@ import math
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
+import styles
 
 # --------------------------------------------------
 # 4-FACES: trådmodell av alla 4-dimensionella lådor x^a * x^b * x^c * x^d (a < b < c < d)
@@ -24,7 +25,6 @@ DIM = 4
 SIGNS = (-1, -1, 1, 1)  # axel 1 och 2 åt det negativa hållet, axel 3 och 4 åt det positiva
 LINE_COLOR = "#FFFFFF"
 BG_COLOR = "rgba(0,0,0,0)"
-LINE_WIDTH = 0.5
 ROTATION_DEG = 135.0  # vrider hela figuren; 135 gör axel 4 (x^(n-1)) lodrät, positivt håll nedåt
 MAX_N = 15  # n = 15 ger 1 365 block
 
@@ -154,7 +154,7 @@ def render(math_data):
     for xs, ys in ((xs1, ys1), (xs2, ys2)):
         fig.add_trace(go.Scatter(
             x=xs, y=ys, mode="lines",
-            line=dict(color=LINE_COLOR, width=LINE_WIDTH),
+            line=dict(color=LINE_COLOR, width=styles.line_width(n, "faces4")),
             hoverinfo="skip", showlegend=False
         ))
     fig.update_layout(
