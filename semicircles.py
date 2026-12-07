@@ -5,6 +5,7 @@ from math import gcd
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
+import styles
 import sympy as sp
 
 X = sp.Symbol("x")
@@ -544,6 +545,7 @@ def render(math_data):
             return xs, ys, dxs, dys
 
         fig = go.Figure()
+        main_width = styles.line_width(n, "semicircles")
 
         # Underliggande (tunna) cirklar. Extracirklar efter ett hål i den geometriska
         # följden ritas streckade.
@@ -553,11 +555,11 @@ def render(math_data):
         ):
             xs, ys, dxs, dys = trace_coords(layouts, x_shift, y_shift, total, dashed_codes, with_baseline)
             fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines",
-                                     line=dict(color=line_color, width=0.4),
+                                     line=dict(color=line_color, width=main_width),
                                      hoverinfo="skip", showlegend=False))
             if dxs:
                 fig.add_trace(go.Scatter(x=dxs, y=dys, mode="lines",
-                                         line=dict(color=line_color, width=0.4, dash=dashed_pattern),
+                                         line=dict(color=line_color, width=main_width, dash=dashed_pattern),
                                          hoverinfo="skip", showlegend=False))
 
         # Tjocka linjer: bara i de figurer som är ibockade under "Highlight in"
@@ -573,7 +575,7 @@ def render(math_data):
                 is_dashed = key[0] in dashed_codes
                 fig.add_trace(go.Scatter(
                     x=cx, y=cy, mode="lines",
-                    line=dict(color=line_color, width=1.2,
+                    line=dict(color=line_color, width=styles.HIGHLIGHT_WIDTH,
                               **({"dash": dashed_pattern_thick} if is_dashed else {})),
                     hoverinfo="skip", showlegend=False))
 
