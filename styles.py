@@ -8,7 +8,7 @@
 
 WIDTH_THICK = 1.0   # linjetjocklek för små n
 WIDTH_THIN = 0.2    # tunnaste linjetjocklek (för stora n)
-N_THICK = 3         # till och med detta n används WIDTH_THICK
+N_THICK = 2         # till och med detta n används WIDTH_THICK
 N_THIN = 10         # från och med detta n används WIDTH_THIN
 
 # Finjustering per diagram: 1.0 = samma linjetjocklek som kurvan ovan, 0.8 = 20 % tunnare osv.
