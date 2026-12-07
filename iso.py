@@ -124,7 +124,7 @@ def render(math_data):
 
     # --- AUTOMATISKA DESIGNVAL ---
     # Linjetjockleken kommer från styles.py och minskar gradvis med n
-    linewidth = styles.line_width(n)
+    linewidth = styles.line_width(n, "iso")
     node_size = linewidth * 7
 
     # --- PANEL-LAYOUT FÖR DIAGRAM OCH REGLAGE ---
