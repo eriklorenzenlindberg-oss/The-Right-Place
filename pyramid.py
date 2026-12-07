@@ -257,7 +257,7 @@ def render(math_data, z_gap=0.0, x_gap=0.0):
         widest = max(
             [box1[1] - box1[0]] + [v[3][1] - v[3][0] for v in variants.values()]
         )
-        spacing = 0.2 * widest
+        spacing = 0.5 * widest
         # Gemensamt mellanrum: tillräckligt stort för att ingen av varianterna ska nå figur 1
         gap = max(box1[1] + spacing - v[3][0] for v in variants.values())
 
