@@ -7,15 +7,31 @@
 # --------------------------------------------------
 
 WIDTH_THICK = 1.0   # linjetjocklek för små n
-WIDTH_THIN = 0.1    # tunnaste linjetjocklek (för stora n)
-N_THICK = 2         # till och med detta n används WIDTH_THICK
+WIDTH_THIN = 0.2    # tunnaste linjetjocklek (för stora n)
+N_THICK = 3         # till och med detta n används WIDTH_THICK
 N_THIN = 10         # från och med detta n används WIDTH_THIN
 
+# Finjustering per diagram: 1.0 = samma linjetjocklek som kurvan ovan, 0.8 = 20 % tunnare osv.
+DIAGRAM_SCALE = {
+    "iso": 1.0,
+    "semicircles": 1.0,
+    "rectangles": 1.0,
+    "pyramid": 1.0,
+    "faces4": 1.0,
+}
 
-def line_width(n, scale=1.0):
+# Tunnare hjälplinjer (streckade linjer och diagonaler) som andel av huvudlinjen
+SECONDARY_SCALE = 0.5
+
+# Tjock markering av vald kombination i semicircles (fast tjocklek, oberoende av n)
+HIGHLIGHT_WIDTH = 2.5
+
+
+def line_width(n, diagram=None, scale=1.0):
     """
     Linjetjocklek för n. Mellan N_THICK och N_THIN minskar den jämnt.
-    scale låter ett enskilt diagram finjusteras (till exempel scale=0.8 ger 20 % tunnare linjer).
+    diagram är diagrammets namn ("iso", "semicircles", ...) och ger dess finjustering ur
+    DIAGRAM_SCALE. scale multipliceras på ovanpå, till exempel SECONDARY_SCALE för hjälplinjer.
     """
     if n <= N_THICK:
         width = WIDTH_THICK
@@ -24,4 +40,5 @@ def line_width(n, scale=1.0):
     else:
         share = (n - N_THICK) / (N_THIN - N_THICK)
         width = WIDTH_THICK + share * (WIDTH_THIN - WIDTH_THICK)
-    return round(width * scale, 2)
+    width *= DIAGRAM_SCALE.get(diagram, 1.0) * scale
+    return round(width, 2)
