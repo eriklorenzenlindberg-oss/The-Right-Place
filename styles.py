@@ -7,7 +7,7 @@
 # --------------------------------------------------
 
 WIDTH_THICK = 1.0   # linjetjocklek för små n
-WIDTH_THIN = 0.2    # tunnaste linjetjocklek (för stora n)
+WIDTH_THIN = 0.1    # tunnaste linjetjocklek (för stora n)
 N_THICK = 2         # till och med detta n används WIDTH_THICK
 N_THIN = 10         # från och med detta n används WIDTH_THIN
 
