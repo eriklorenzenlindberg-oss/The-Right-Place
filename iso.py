@@ -5,6 +5,7 @@ import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
+import styles
 from scipy.spatial import ConvexHull
 
 # --------------------------------------------------
@@ -122,8 +123,8 @@ def render(math_data):
     lengths2 = math_data["lengths2_numeric"]
 
     # --- AUTOMATISKA DESIGNVAL ---
-    # Linjetjockleken blir 0.4 upp till n=7, därefter 0.2
-    linewidth = 0.5 if n <= 7 else 0.2
+    # Linjetjockleken kommer från styles.py och minskar gradvis med n
+    linewidth = styles.line_width(n)
     node_size = linewidth * 7
 
     # --- PANEL-LAYOUT FÖR DIAGRAM OCH REGLAGE ---
